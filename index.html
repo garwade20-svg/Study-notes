@@ -971,7 +971,7 @@ async function ask(userText,{show,mark}={}){
   }catch(e){
     if(e&&e.text)turns.push({role:'assistant',content:e.text+'\n\nInterrupted.',mark});
     renderChat();
-    if(!e||e.code!=='cancelled')$('#msgs').append(h('div',{class:'msg a err',text:ERR[e&&e.code]||'Something went wrong. Check your connection and try again.'}));
+    if(!e||e.code!=='cancelled')$('#msgs').append(h('div',{class:'msg a err',text:(ERR[e&&e.code]||'Something went wrong. Check your connection and try again.')+(e&&e.detail?' Google said: '+e.detail:'')}));
     $('#msgs').scrollTop=1e9;
   }finally{aiBusy=null;sb.textContent='Send';sb.classList.remove('stop')}
 }
@@ -999,23 +999,64 @@ $('#tnew').onclick=()=>{if(aiBusy)aiBusy.abort();chats[chatKey()]=[];renderChat(
 const GK='gemini_key',GM='gemini_model',GBASE='https://generativelanguage.googleapis.com/v1beta';
 const gkey=()=>{try{return localStorage.getItem(GK)||''}catch(e){return ''}};
 function verOf(n){const m=n.match(/^gemini-(\d+(?:\.\d+)?)/);return m?parseFloat(m[1]):0}
+const SAFE_MODELS=['gemini-2.5-flash','gemini-flash-latest','gemini-2.5-flash-lite','gemini-flash-lite-latest','gemini-2.0-flash'];
 async function pickModel(key){
   let r;
   try{r=await fetch(GBASE+'/models?pageSize=200&key='+encodeURIComponent(key))}catch(e){throw{code:'offline'}}
   if(r.status===400||r.status===401||r.status===403)throw{code:'bad_key'};
   if(!r.ok)throw{code:'upstream_error'};
   const j=await r.json();
-  const ms=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent'))
-    .map(m=>String(m.name).replace('models/',''))
-    .filter(n=>/^gemini-/.test(n)&&/flash/.test(n)&&!/(image|tts|live|audio|embedding|lite|exp|robotics|computer|native)/.test(n));
+  const all=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>String(m.name).replace('models/',''));
+  for(const m of SAFE_MODELS)if(all.includes(m))return m;
+  const ms=all.filter(n=>/^gemini-/.test(n)&&/flash/.test(n)&&!/(image|tts|live|audio|embedding|exp|robotics|computer|native)/.test(n));
   ms.sort((a,b)=>(/preview/.test(a)-/preview/.test(b))||(verOf(b)-verOf(a))||(a.length-b.length));
   return ms[0]||'gemini-2.5-flash';
 }
 const b64=blob=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]);f.onerror=rej;f.readAsDataURL(blob)});
-async function geminiCall(turns,opts={},retried){
+function errDetail(body){try{const j=JSON.parse(body);return(j.error&&j.error.message)||''}catch(e){return String(body||'').slice(0,200)}}
+async function streamOnce(model,key,contents,opts){
+  let r;
+  try{
+    r=await fetch(GBASE+'/models/'+model+':streamGenerateContent?alt=sse&key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents,generationConfig:{maxOutputTokens:8192}}),signal:opts.signal});
+  }catch(e){throw{code:e&&e.name==='AbortError'?'cancelled':'offline',final:true}}
+  if(!r.ok){
+    let body='';try{body=await r.text()}catch(e){}
+    const detail=errDetail(body);
+    if(r.status===401||r.status===403||/API_KEY_INVALID|API key not valid/i.test(body))throw{code:'bad_key',detail,final:true};
+    if(r.status===429&&!/limit: 0|free_tier.*0/i.test(body))throw{code:'rate_limited',detail,final:true};
+    throw{code:r.status===429?'rate_limited':'upstream_error',detail:'HTTP '+r.status+(detail?': '+detail:'')};
+  }
+  let text='',truncated=false;
+  try{
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+    const eat=line=>{
+      if(!line.startsWith('data:'))return;
+      let j;try{j=JSON.parse(line.slice(5))}catch(e){return}
+      if(j.error)throw{code:'upstream_error',detail:j.error.message||'stream error',text:text||undefined};
+      const c=(j.candidates||[])[0];
+      if(!c){if(j.promptFeedback&&j.promptFeedback.blockReason&&!text)throw{code:'refused',final:true};return}
+      let delta='';for(const p of (c.content&&c.content.parts)||[])if(p.text&&!p.thought)delta+=p.text;
+      if(delta){text+=delta;if(opts.onText)try{opts.onText({text,delta})}catch(e){}}
+      if(c.finishReason==='MAX_TOKENS')truncated=true;
+      if((c.finishReason==='SAFETY'||c.finishReason==='PROHIBITED_CONTENT')&&!text)throw{code:'refused',final:true};
+    };
+    for(;;){
+      const{done,value}=await rd.read();
+      if(done){buf+=dec.decode();break}
+      buf+=dec.decode(value,{stream:true});
+      const lines=buf.split(/\r?\n/);buf=lines.pop();
+      for(const line of lines)eat(line);
+    }
+    if(buf)eat(buf);
+  }catch(e){
+    if(e&&e.code){if(text)e.final=true;throw e}
+    throw{code:e&&e.name==='AbortError'?'cancelled':'upstream_error',detail:'connection dropped',text:text||undefined,final:!!text||(e&&e.name==='AbortError')};
+  }
+  if(!text.trim())throw{code:'empty_completion',detail:'model '+model+' returned no text'};
+  return{text,truncated};
+}
+async function geminiCall(turns,opts={}){
   const key=gkey();if(!key)throw{code:'no_key'};
-  let model='';try{model=localStorage.getItem(GM)||''}catch(e){}
-  if(!model){model=await pickModel(key);try{localStorage.setItem(GM,model)}catch(e){}}
   if(typeof turns==='string')turns=[{role:'user',content:turns}];
   const contents=[];
   for(const t of turns){
@@ -1025,40 +1066,22 @@ async function geminiCall(turns,opts={},retried){
   }
   const lastU=contents[contents.length-1];
   for(const im of opts.images||[])lastU.parts.push({inline_data:{mime_type:im.type||'image/jpeg',data:await b64(im)}});
-  if(opts.audio)lastU.parts.push({inline_data:{mime_type:opts.audio.type||'audio/mp4',data:await b64(opts.audio)}});
-  let text='',truncated=false,r;
-  try{
-    r=await fetch(GBASE+'/models/'+model+':streamGenerateContent?alt=sse&key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents,generationConfig:{maxOutputTokens:8192}}),signal:opts.signal});
-  }catch(e){throw{code:e&&e.name==='AbortError'?'cancelled':'offline'}}
-  if(!r.ok){
-    let body='';try{body=await r.text()}catch(e){}
-    if(r.status===429)throw{code:'rate_limited'};
-    if(r.status===404&&!retried){try{localStorage.removeItem(GM)}catch(e){}return geminiCall(turns,opts,true)}
-    if(r.status===403||/API_KEY|api key/i.test(body))throw{code:'bad_key'};
-    throw{code:'upstream_error'};
-  }
-  try{
-    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
-    for(;;){
-      const{done,value}=await rd.read();if(done)break;
-      buf+=dec.decode(value,{stream:true});
-      const lines=buf.split('\n');buf=lines.pop();
-      for(const line of lines){
-        if(!line.startsWith('data:'))continue;
-        let j;try{j=JSON.parse(line.slice(5))}catch(e){continue}
-        const c=(j.candidates||[])[0];if(!c)continue;
-        let delta='';for(const p of (c.content&&c.content.parts)||[])if(p.text&&!p.thought)delta+=p.text;
-        if(delta){text+=delta;if(opts.onText)try{opts.onText({text,delta})}catch(e){}}
-        if(c.finishReason==='MAX_TOKENS')truncated=true;
-        if((c.finishReason==='SAFETY'||c.finishReason==='PROHIBITED_CONTENT')&&!text)throw{code:'refused'};
-      }
+  if(opts.audio)lastU.parts.push({inline_data:{mime_type:opts.audio.type||'audio/wav',data:await b64(opts.audio)}});
+  let saved='';try{saved=localStorage.getItem(GM)||''}catch(e){}
+  const order=[...new Set([saved,...SAFE_MODELS].filter(Boolean))];
+  let lastErr=null;
+  for(const model of order){
+    try{
+      const res=await streamOnce(model,key,contents,opts);
+      if(model!==saved)try{localStorage.setItem(GM,model)}catch(e){}
+      return res;
+    }catch(e){
+      lastErr=e;
+      if(e.final||e.code==='cancelled')throw e;
+      if(e.code==='empty_completion'&&opts.audio)throw e;
     }
-  }catch(e){
-    if(e&&e.code)throw e;
-    throw{code:e&&e.name==='AbortError'?'cancelled':'upstream_error',text:text||undefined};
   }
-  if(!text.trim())throw{code:'empty_completion'};
-  return{text,truncated};
+  throw lastErr||{code:'upstream_error'};
 }
 geminiCall.limits=async()=>({images:{maxCount:4}});
 
@@ -1102,11 +1125,12 @@ async function toggleMic(btn,onText){
   r.onstop=async()=>{
     clearTimeout(auto);stream.getTracks().forEach(t=>t.stop());recState=null;
     btn.classList.remove('rec');btn.textContent='…';btn.disabled=true;
-    const blob=new Blob(chunks,{type:(r.mimeType||mime||'audio/mp4').split(';')[0]});
+    const raw=new Blob(chunks,{type:(r.mimeType||mime||'audio/mp4').split(';')[0]});
     try{
+      let blob;try{blob=await toWav(raw)}catch(e){blob=raw}
       const res=await geminiCall('Transcribe this audio recording of a UK A-level student speaking. Write exactly what they say, with correct spelling of Biology, Chemistry and Maths terms and normal punctuation. Output only the transcript, with no brackets, labels or comments. If nothing is said, output a single full stop.',{audio:blob});
       const t=res.text.trim();if(t&&t!=='.')onText(t);
-    }catch(e){notice('Couldn’t hear that',ERR[e.code]||'Try again.')}
+    }catch(e){notice('Couldn’t hear that',(ERR[e.code]||'Try again.')+(e&&e.detail?' Google said: '+e.detail:''))}
     btn.textContent=btn.dataset.l||'🎤';btn.disabled=false;
   };
   r.start();recState=r;btn.classList.add('rec');btn.textContent='■';
@@ -1133,6 +1157,25 @@ function restore(){
     await writeLocal();location.reload();
   };
   inp.click();
+}
+
+async function toWav(blob){
+  const AC=window.AudioContext||window.webkitAudioContext;
+  const ac=new AC();
+  const ab=await blob.arrayBuffer();
+  const decoded=await new Promise((res,rej)=>{const p=ac.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
+  try{ac.close()}catch(e){}
+  const rate=16000,len=Math.max(1,Math.ceil(decoded.duration*rate));
+  const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const off=new OAC(1,len,rate);
+  const src=off.createBufferSource();src.buffer=decoded;src.connect(off.destination);src.start(0);
+  const out=await new Promise((res,rej)=>{off.oncomplete=e=>res(e.renderedBuffer);const p=off.startRendering();if(p&&p.then)p.then(res,rej)});
+  const d=out.getChannelData(0),n=d.length,v=new DataView(new ArrayBuffer(44+n*2));
+  const ws=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  ws(0,'RIFF');v.setUint32(4,36+n*2,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,x<0?x*0x8000:x*0x7fff,true)}
+  return new Blob([v],{type:'audio/wav'});
 }
 
 Object.assign(ERR,{no_key:'Add your free Gemini API key first: tap ⚙ AI settings in the sidebar.',bad_key:'Your Gemini API key didn’t work. Check it in ⚙ AI settings.',offline:'No internet connection. Check your Wi-Fi and try again.',rate_limited:'Gemini’s free limit is used up for now. Wait a minute and try again. The daily limit resets at 8am UK time.',empty_completion:'Gemini didn’t reply. Try asking again.',upstream_error:'Gemini had a problem. Try again in a moment.'});
