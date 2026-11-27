@@ -1014,46 +1014,73 @@ async function pickModel(key){
 }
 const b64=blob=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]);f.onerror=rej;f.readAsDataURL(blob)});
 function errDetail(body){try{const j=JSON.parse(body);return(j.error&&j.error.message)||''}catch(e){return String(body||'').slice(0,200)}}
+const GMODE='gemini_mode';
+function parseOut(j){const c=(j.candidates||[])[0];let t='';if(c)for(const p of (c.content&&c.content.parts)||[])if(p.text&&!p.thought)t+=p.text;return{c,t}}
 async function streamOnce(model,key,contents,opts){
-  let r;
-  try{
-    r=await fetch(GBASE+'/models/'+model+':streamGenerateContent?alt=sse&key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents,generationConfig:{maxOutputTokens:8192}}),signal:opts.signal});
-  }catch(e){throw{code:e&&e.name==='AbortError'?'cancelled':'offline',final:true}}
-  if(!r.ok){
-    let body='';try{body=await r.text()}catch(e){}
-    const detail=errDetail(body);
-    if(r.status===401||r.status===403||/API_KEY_INVALID|API key not valid/i.test(body))throw{code:'bad_key',detail,final:true};
-    if(r.status===429&&!/limit: 0|free_tier.*0/i.test(body))throw{code:'rate_limited',detail,final:true};
-    throw{code:r.status===429?'rate_limited':'upstream_error',detail:'HTTP '+r.status+(detail?': '+detail:'')};
-  }
-  let text='',truncated=false;
-  try{
-    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
-    const eat=line=>{
-      if(!line.startsWith('data:'))return;
-      let j;try{j=JSON.parse(line.slice(5))}catch(e){return}
-      if(j.error)throw{code:'upstream_error',detail:j.error.message||'stream error',text:text||undefined};
-      const c=(j.candidates||[])[0];
-      if(!c){if(j.promptFeedback&&j.promptFeedback.blockReason&&!text)throw{code:'refused',final:true};return}
-      let delta='';for(const p of (c.content&&c.content.parts)||[])if(p.text&&!p.thought)delta+=p.text;
-      if(delta){text+=delta;if(opts.onText)try{opts.onText({text,delta})}catch(e){}}
-      if(c.finishReason==='MAX_TOKENS')truncated=true;
-      if((c.finishReason==='SAFETY'||c.finishReason==='PROHIBITED_CONTENT')&&!text)throw{code:'refused',final:true};
-    };
-    for(;;){
-      const{done,value}=await rd.read();
-      if(done){buf+=dec.decode();break}
-      buf+=dec.decode(value,{stream:true});
-      const lines=buf.split(/\r?\n/);buf=lines.pop();
-      for(const line of lines)eat(line);
+  const body=JSON.stringify({contents,generationConfig:{maxOutputTokens:8192}});
+  let saved='';try{saved=localStorage.getItem(GMODE)||''}catch(e){}
+  const modes=[...new Set([saved,'stream','json','plain'].filter(Boolean))];
+  let netErr=null;
+  for(const mode of modes){
+    const url=GBASE+'/models/'+model+(mode==='stream'?':streamGenerateContent?alt=sse&':':generateContent?')+'key='+encodeURIComponent(key);
+    let r;
+    try{r=await fetch(url,{method:'POST',headers:{'Content-Type':mode==='plain'?'text/plain':'application/json'},body,signal:opts.signal})}
+    catch(e){if(e&&e.name==='AbortError')throw{code:'cancelled',final:true};netErr=e;continue}
+    if(!r.ok){
+      let b='';try{b=await r.text()}catch(e){}
+      const detail=errDetail(b);
+      if(r.status===401||r.status===403||/API_KEY_INVALID|API key not valid/i.test(b))throw{code:'bad_key',detail,final:true};
+      if(r.status===429&&!/limit: 0/i.test(b))throw{code:'rate_limited',detail,final:true};
+      if(mode==='plain'&&r.status===400&&!/model/i.test(detail)){netErr={message:'HTTP 400: '+detail};continue}
+      throw{code:r.status===429?'rate_limited':'upstream_error',detail:'HTTP '+r.status+(detail?': '+detail:'')};
     }
-    if(buf)eat(buf);
-  }catch(e){
-    if(e&&e.code){if(text)e.final=true;throw e}
-    throw{code:e&&e.name==='AbortError'?'cancelled':'upstream_error',detail:'connection dropped',text:text||undefined,final:!!text||(e&&e.name==='AbortError')};
+    let text='',truncated=false;
+    if(mode!=='stream'){
+      let j;try{j=await r.json()}catch(e){netErr=e;continue}
+      const{c,t}=parseOut(j);
+      if(!t){if(c&&/SAFETY|PROHIBITED/.test(c.finishReason||''))throw{code:'refused',final:true};throw{code:'empty_completion',detail:'model '+model+' returned no text'}}
+      text=t;truncated=c&&c.finishReason==='MAX_TOKENS';
+      if(opts.onText)try{opts.onText({text,delta:text})}catch(e){}
+    }else{
+      try{
+        const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+        const eat=line=>{
+          if(!line.startsWith('data:'))return;
+          let j;try{j=JSON.parse(line.slice(5))}catch(e){return}
+          if(j.error)throw{code:'upstream_error',detail:j.error.message||'stream error'};
+          const{c,t}=parseOut(j);if(!c)return;
+          if(t){text+=t;if(opts.onText)try{opts.onText({text,delta:t})}catch(e){}}
+          if(c.finishReason==='MAX_TOKENS')truncated=true;
+          if(/SAFETY|PROHIBITED/.test(c.finishReason||'')&&!text)throw{code:'refused',final:true};
+        };
+        for(;;){const{done,value}=await rd.read();if(done){buf+=dec.decode();break}buf+=dec.decode(value,{stream:true});const ls=buf.split(/\r?\n/);buf=ls.pop();for(const l of ls)eat(l)}
+        if(buf)eat(buf);
+      }catch(e){
+        if(e&&e.code){if(text)e.final=true;throw e}
+        if(e&&e.name==='AbortError')throw{code:'cancelled',final:true,text:text||undefined};
+        if(text)throw{code:'upstream_error',detail:'connection dropped',text,final:true};
+        netErr=e;continue;
+      }
+      if(!text.trim())throw{code:'empty_completion',detail:'model '+model+' returned no text'};
+    }
+    if(mode!==saved)try{localStorage.setItem(GMODE,mode)}catch(e){}
+    return{text,truncated};
   }
-  if(!text.trim())throw{code:'empty_completion',detail:'model '+model+' returned no text'};
-  return{text,truncated};
+  throw{code:navigator.onLine===false?'offline':'network',detail:netErr&&netErr.message?netErr.message:'request blocked',final:true};
+}
+async function testConnection(out){
+  const key=gkey();out.replaceChildren();
+  const line=(ok,t)=>out.append(h('div',{text:(ok?'✓ ':'✗ ')+t,style:'font-size:13px;margin:4px 0;color:'+(ok?'#1b7a45':'#b42318')}));
+  if(!key){line(false,'No key saved yet.');return}
+  out.append(h('div',{text:'Testing…',style:'font-size:13px;color:#777'}));
+  const T=async(label,fn)=>{try{const m=await fn();line(true,label+(m?': '+m:''))}catch(e){line(false,label+': '+(e&&(e.detail||e.message)||String(e)))}};
+  out.replaceChildren();
+  line(navigator.onLine!==false,'Internet: '+(navigator.onLine===false?'offline':'online'));
+  await T('1 Model list',async()=>{const r=await fetch(GBASE+'/models?pageSize=200&key='+encodeURIComponent(key));if(!r.ok)throw{detail:'HTTP '+r.status+' '+errDetail(await r.text())};const j=await r.json();const has=(j.models||[]).some(m=>m.name==='models/gemini-2.5-flash');return (j.models||[]).length+' models, 2.5 Flash '+(has?'available':'missing')});
+  const body=JSON.stringify({contents:[{role:'user',parts:[{text:'Reply with just: OK'}]}]});
+  for(const[label,ct]of[['2 Normal request','application/json'],['3 Backup request','text/plain']])
+    await T(label,async()=>{const r=await fetch(GBASE+'/models/gemini-2.5-flash:generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':ct},body});const b=await r.text();if(!r.ok)throw{detail:'HTTP '+r.status+' '+errDetail(b)};return parseOut(JSON.parse(b)).t.trim().slice(0,30)||'no text'});
+  await T('4 Streaming',async()=>{const r=await fetch(GBASE+'/models/gemini-2.5-flash:streamGenerateContent?alt=sse&key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body});if(!r.ok)throw{detail:'HTTP '+r.status+' '+errDetail(await r.text())};const t=await r.text();return t.includes('data:')?'works':'no data'});
 }
 async function geminiCall(turns,opts={}){
   const key=gkey();if(!key)throw{code:'no_key'};
@@ -1094,7 +1121,7 @@ async function openSettings(){
     box.append(h('h3',{text:'⚙ AI settings'}),
       h('p',{text:'The tutor, Mark answer and voice use Google Gemini’s free tier, so they don’t use your Claude usage. Get a free key, copy it and paste it below. The key is saved only on this device.'}),
       h('p',{},h('a',{href:'https://aistudio.google.com/apikey',target:'_blank',rel:'noopener',text:'Get a free key at aistudio.google.com/apikey'})),
-      inp,msg,
+      inp,msg,(()=>{const out=h('div',{style:'margin:-4px 0 12px'});const b=h('button',{class:'chip',text:'Test connection',style:'margin-bottom:8px',onclick:()=>testConnection(out)});return h('div',{},b,out)})(),
       ...(cur?[h('p',{text:'Model in use: '+cur})]:[]),
       h('div',{id:'mbtn'},
         h('button',{class:'chip',text:'Remove key',onclick:()=>{try{localStorage.removeItem(GK);localStorage.removeItem(GM)}catch(e){}close(true)}}),
@@ -1102,7 +1129,7 @@ async function openSettings(){
         h('button',{class:'chip pri',text:'Save',onclick:async e=>{
           const k=inp.value.trim();if(!k){msg.textContent='Paste your key first.';return}
           e.target.disabled=true;msg.textContent='Checking your key…';
-          try{const m=await pickModel(k);localStorage.setItem(GK,k);localStorage.setItem(GM,m);msg.textContent='Key works ✓ Using '+m+'.';setTimeout(()=>close(true),900)}
+          try{const m=await pickModel(k);localStorage.setItem(GK,k);localStorage.setItem(GM,m);localStorage.removeItem(GMODE);msg.textContent='Key works ✓ Using '+m+'.';setTimeout(()=>close(true),900)}
           catch(err){msg.textContent=err.code==='bad_key'?'That key didn’t work. Check you copied all of it.':'Couldn’t check the key. Check your internet and try again.';e.target.disabled=false}
         }})));
   });
@@ -1178,7 +1205,7 @@ async function toWav(blob){
   return new Blob([v],{type:'audio/wav'});
 }
 
-Object.assign(ERR,{no_key:'Add your free Gemini API key first: tap ⚙ AI settings in the sidebar.',bad_key:'Your Gemini API key didn’t work. Check it in ⚙ AI settings.',offline:'No internet connection. Check your Wi-Fi and try again.',rate_limited:'Gemini’s free limit is used up for now. Wait a minute and try again. The daily limit resets at 8am UK time.',empty_completion:'Gemini didn’t reply. Try asking again.',upstream_error:'Gemini had a problem. Try again in a moment.'});
+Object.assign(ERR,{no_key:'Add your free Gemini API key first: tap ⚙ AI settings in the sidebar.',bad_key:'Your Gemini API key didn’t work. Check it in ⚙ AI settings.',offline:'Your iPad is offline. Check your Wi-Fi and try again.',network:'Couldn’t reach Gemini even though you’re online. Open ⚙ AI settings, tap Test connection and send me a screenshot.',rate_limited:'Gemini’s free limit is used up for now. Wait a minute and try again. The daily limit resets at 8am UK time.',empty_completion:'Gemini didn’t reply. Try asking again.',upstream_error:'Gemini had a problem. Try again in a moment.'});
 $('#tmic').onclick=e=>toggleMic(e.currentTarget,t=>{const q=$('#tq');q.value=(q.value?q.value.trimEnd()+' ':'')+t;q.dispatchEvent(new Event('input'))});
 $('#bAI').onclick=openSettings;$('#bBackup').onclick=backup;$('#bRestore').onclick=restore;
 
