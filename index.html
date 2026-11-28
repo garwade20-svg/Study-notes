@@ -71,7 +71,7 @@ select.tb{padding-right:8px}
 .imgbox{position:relative;margin:10px 0}
 .imgbox img{width:100%;display:block;border-radius:8px;border:1px solid var(--line);-webkit-user-drag:none;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 .imgbox .x{position:absolute;right:10px;top:10px;background:rgba(20,20,35,.7);color:#fff;border-radius:16px;width:34px;height:34px;font-size:15px}
-#cv{position:absolute;left:0;top:0;width:1000px;height:100%;pointer-events:none;touch-action:none;border-radius:10px}
+#cv,#live{position:absolute;left:0;top:0;width:1000px;height:100px;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #cv.draw{pointer-events:auto}
 #welcome{margin:0 auto;max-width:860px;padding:26px 10px 60px}
 #welcome h2{font:600 40px/1.1 "Fraunces",Georgia,serif;margin:6px 0 6px;letter-spacing:-.02em}
@@ -167,7 +167,7 @@ select.tb{padding-right:8px}
             <div id="imgs"></div>
             <textarea id="txt" placeholder="Type here, or switch to Draw and write with your Pencil…" spellcheck="true"></textarea>
           </div>
-          <canvas id="cv"></canvas>
+          <canvas id="cv"></canvas><canvas id="live"></canvas>
         </div>
       </div>
     </div>
@@ -236,6 +236,7 @@ function chunkStrokes(arr){
   chunks.push(cur);return chunks;
 }
 async function flush(){
+  if(curStroke||erasing){clearTimeout(timer);timer=setTimeout(flush,700);return}
   if(flushing){timer=setTimeout(flush,500);return}
   flushing=true;
   try{
@@ -538,7 +539,7 @@ async function importContents(){
 
 /* ---------- editor ---------- */
 let k=1,hist=[],ctx=null,dpr=window.devicePixelRatio||1;
-const cv=$('#cv'),page=$('#page'),scroller=$('#scroller');
+const cv=$('#cv'),live=$('#live'),page=$('#page'),scroller=$('#scroller');
 function buildBar(){
   const bar=$('#bar');bar.replaceChildren();
   bar.append(h('button',{class:'tb',id:'showSide',text:'☰',onclick:()=>$('#side').classList.toggle('hidden')}));
@@ -620,11 +621,27 @@ function layout(){
   const H=Math.max(n.h||1400,need);
   page.style.minHeight=H+'px';
   $('#wrap').style.width=(1000*k)+'px';$('#wrap').style.height=(H*k)+'px';
-  const pxW=Math.round(1000*k*dpr),pxH=Math.round(H*k*dpr);
-  if(cv.width!==pxW||cv.height!==pxH){cv.width=pxW;cv.height=pxH}
-  cv.style.height=H+'px';
+  pageH=H;
+  updateView(true);
+}
+let pageH=1400,view={top:0,h:0},viewRaf=0;
+function updateView(force){
+  if(!S.cur)return;
+  const pr=page.getBoundingClientRect(),sr=scroller.getBoundingClientRect();
+  const visTop=(sr.top-pr.top)/k,visH=sr.height/k;
+  const pad=Math.round(visH*0.5);
+  let top=Math.max(0,Math.floor(visTop-pad)),h=Math.ceil(visH+pad*2);
+  if(top+h>pageH){h=Math.max(1,pageH-top)}
+  if(!force&&view.h&&visTop>=view.top-1&&visTop+visH<=view.top+view.h+1)return;
+  view={top,h};
+  const pxW=Math.round(1000*k*dpr),pxH=Math.max(1,Math.round(h*k*dpr));
+  for(const c of[cv,live]){if(c.width!==pxW||c.height!==pxH){c.width=pxW;c.height=pxH}c.style.top=top+'px';c.style.height=h+'px'}
   redraw();
 }
+scroller.addEventListener('scroll',()=>{if(!viewRaf)viewRaf=requestAnimationFrame(()=>{viewRaf=0;updateView(false)})},{passive:true});
+const BB=new WeakMap();
+function bbox(s){let b=BB.get(s);if(!b){const p=s.p;let y0=1e9,y1=-1e9;for(let i=1;i<p.length;i+=2){if(p[i]<y0)y0=p[i];if(p[i]>y1)y1=p[i]}b=[y0-s.w,y1+s.w];BB.set(s,b)}return b}
+function ctxFor(c){const g=c.getContext('2d');g.setTransform(1,0,0,1,0,0);const sc=c.width/1000;g.setTransform(sc,0,0,sc,0,-view.top*sc);return g}
 function strokePath(c,s){
   const p=s.p;c.beginPath();
   if(p.length<=2){c.arc(p[0],p[1],s.w/2,0,6.283);c.fillStyle=s.c;c.globalAlpha=s.t?.35:1;c.fill();c.globalAlpha=1;return}
@@ -633,12 +650,15 @@ function strokePath(c,s){
   c.lineTo(p[p.length-2],p[p.length-1]);
   c.strokeStyle=s.c;c.lineWidth=s.w;c.lineCap=s.t?'butt':'round';c.lineJoin='round';c.globalAlpha=s.t?.35:1;c.stroke();c.globalAlpha=1;
 }
-function redraw(extra){
+function redraw(){
   const c=cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);
-  const sc=cv.width/1000;c.setTransform(sc,0,0,sc,0,0);
   const n=S.notes[S.cur];if(!n)return;
-  for(const s of n.strokes||[])strokePath(c,s);
-  if(extra)strokePath(c,extra);
+  const g=ctxFor(cv),a=view.top,b=view.top+view.h;
+  for(const s of n.strokes||[]){const bb=bbox(s);if(bb[1]>=a&&bb[0]<=b)strokePath(g,s)}
+}
+function drawLive(){
+  const c=live.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,live.width,live.height);
+  if(curStroke)strokePath(ctxFor(live),curStroke);
 }
 function undo(){
   const n=S.notes[S.cur];if(!n||!hist.length)return;
@@ -656,7 +676,7 @@ function dseg(px,py,x1,y1,x2,y2){
   const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));
   return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));
 }
-function pt(e){const r=cv.getBoundingClientRect();const s=r.width/1000;return[(e.clientX-r.left)/s,(e.clientY-r.top)/s]}
+function pt(e){const r=cv.getBoundingClientRect();const s=r.width/1000;return[(e.clientX-r.left)/s,(e.clientY-r.top)/s+view.top]}
 let curStroke=null,prevStrokes=null,scrollInfo=null,erasing=false,erased=false,raf=0;
 cv.addEventListener('pointerdown',e=>{
   if(T.mode!=='draw'||!S.cur)return;
@@ -668,7 +688,7 @@ cv.addEventListener('pointerdown',e=>{
   if(T.tool==='eraser'){erasing=true;erased=false;eraseAt(x,y);return}
   const hl=T.tool==='hl';
   curStroke={t:hl?1:0,c:T.color,w:hl?WIDTHS[T.wi]*5:WIDTHS[T.wi],p:[x,y]};
-  redraw(curStroke);
+  drawLive();
 });
 cv.addEventListener('pointermove',e=>{
   if(scrollInfo&&e.pointerId===scrollInfo.id){scroller.scrollTop=scrollInfo.top-(e.clientY-scrollInfo.y);return}
@@ -680,7 +700,7 @@ cv.addEventListener('pointermove',e=>{
     if(erasing){eraseAt(x,y);continue}
     curStroke.p.push(x,y);
   }
-  if(curStroke&&!raf)raf=requestAnimationFrame(()=>{raf=0;if(curStroke)redraw(curStroke)});
+  if(curStroke&&!raf)raf=requestAnimationFrame(()=>{raf=0;drawLive()});
 });
 function endStroke(e){
   if(scrollInfo&&e.pointerId===scrollInfo.id){scrollInfo=null;return}
@@ -688,15 +708,18 @@ function endStroke(e){
   if(curStroke){
     curStroke.p=simplify(curStroke.p);
     hist.push(prevStrokes);if(hist.length>60)hist.shift();
-    n.strokes.push(curStroke);curStroke=null;redraw();markN(n.id,true);
+    n.strokes.push(curStroke);strokePath(ctxFor(cv),curStroke);curStroke=null;drawLive();markN(n.id,true);
   }else if(erasing){
     erasing=false;
-    if(erased){hist.push(prevStrokes);redraw();markN(n.id,true)}
+    if(erased){hist.push(prevStrokes);markN(n.id,true)}
   }
 }
 cv.addEventListener('pointerup',endStroke);
 cv.addEventListener('pointercancel',endStroke);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+const blockTouch=e=>{if(T.mode!=='draw')return;const t=e.touches&&e.touches[0];if(!t)return;if(t.touchType==='stylus'||T.finger)e.preventDefault()};
+cv.addEventListener('touchstart',blockTouch,{passive:false});
+cv.addEventListener('touchmove',blockTouch,{passive:false});
 function eraseAt(x,y){
   const n=S.notes[S.cur],r=14;const before=n.strokes.length;
   n.strokes=n.strokes.filter(s=>{
@@ -705,7 +728,7 @@ function eraseAt(x,y){
     for(let i=0;i<p.length-2;i+=2)if(dseg(x,y,p[i],p[i+1],p[i+2],p[i+3])<r+s.w/2)return false;
     return true;
   });
-  if(n.strokes.length!==before){erased=true;redraw()}
+  if(n.strokes.length!==before){erased=true;if(!raf)raf=requestAnimationFrame(()=>{raf=0;redraw()})}
 }
 $('#ttl').addEventListener('input',e=>{const n=S.notes[S.cur];n.title=e.target.value;markN(n.id);renderTree()});
 $('#txt').addEventListener('input',e=>{const n=S.notes[S.cur];n.text=e.target.value;markN(n.id);layout()});
