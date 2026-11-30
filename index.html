@@ -42,7 +42,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .row.note .nm{color:#cfd1e0;font-size:14px}
 .empty-hint{color:var(--sidemute);padding:14px;font-size:13px}
 #main{flex:1;min-width:0;display:flex;flex-direction:column;background:radial-gradient(1200px 600px at 70% -10%,#f6f0e6 0%,transparent 60%),var(--bg)}
-#bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:rgba(255,255,255,.78);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(0,0,0,.06);flex-wrap:wrap;min-height:58px;z-index:3}
+#bar{display:flex;align-items:center;gap:8px;padding:9px 14px;flex-wrap:nowrap!important;overflow-x:auto;-webkit-overflow-scrolling:touch;background:#fffdf9;border-bottom:1px solid #ebe7dd;box-shadow:0 1px 0 rgba(0,0,0,.02),0 6px 18px -12px rgba(40,30,10,.25);flex-wrap:wrap;min-height:58px;z-index:3}
 #bar .sp{flex:1}
 .seg{display:inline-flex;background:#ecebf3;border-radius:12px;padding:3px;gap:2px}
 .seg .tb{border:0;background:transparent;border-radius:9px;min-height:34px}
@@ -57,27 +57,27 @@ select.tb{padding-right:8px}
 .wd{width:40px;height:40px;border:1px solid var(--line);border-radius:11px;background:#fff;display:flex;align-items:center;justify-content:center}
 .wd.on{border-color:var(--acc);background:var(--accbg)}
 .wd i{display:block;background:#222;border-radius:4px;width:20px}
-#status{font-size:12px;color:var(--mute);white-space:nowrap;display:inline-flex;align-items:center;gap:6px;background:#f2f1ea;padding:6px 11px;border-radius:20px}
+#status{font-size:12px;color:var(--mute);white-space:nowrap;flex:none;max-width:170px;overflow:hidden;text-overflow:ellipsis;display:inline-flex;align-items:center;gap:6px;background:#f2f1ea;padding:6px 11px;border-radius:20px}
 #status::before{content:"";width:7px;height:7px;border-radius:50%;background:#34c27a}
 #status.saving::before{background:#f0a030}
-#scroller{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:22px 16px;position:relative}
+#scroller{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:22px 16px 120px;position:relative}
 #wrap{margin:0 auto;position:relative}
-#page{width:1000px;position:relative;transform-origin:top left;background:#fffefb;box-shadow:0 2px 4px rgba(30,25,10,.06),0 12px 40px rgba(30,25,10,.13);border-radius:10px;min-height:1400px}
+#page{width:1000px;position:relative;transform-origin:top left;background-color:#fffefb;box-shadow:0 1px 3px rgba(30,25,10,.12),0 0 0 1px rgba(30,25,10,.04);border-radius:6px;min-height:1400px}
 #page.lined{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 35px,#dfe6f3 35px,#dfe6f3 36px);background-position:0 60px}
 #page.grid{background-image:linear-gradient(#e6eaf3 1px,transparent 1px),linear-gradient(90deg,#e6eaf3 1px,transparent 1px);background-size:36px 36px}
 #content{padding:34px 48px 60px;position:relative}
 #ttl{width:100%;border:0;outline:0;font:600 38px/1.15 "Fraunces",Georgia,serif;background:transparent;padding:0 0 14px;color:#1d1e29;letter-spacing:-.01em}
 #txt{width:100%;border:0;outline:0;resize:none;overflow:hidden;font:22px/36px "DM Sans",-apple-system,system-ui,sans-serif;background:transparent;display:block;min-height:200px;padding:0;color:#2a2b36}
-.imgbox{position:relative;margin:10px 0}
-.imgbox img{width:100%;display:block;border-radius:8px;border:1px solid var(--line);-webkit-user-drag:none;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.imgbox{position:relative;margin:14px 0;content-visibility:auto;contain-intrinsic-size:auto 1400px}
+.imgbox img{width:100%;height:100%;object-fit:contain;display:block;border-radius:4px;border:1px solid #e7e3d8;-webkit-user-drag:none;background:#fff}
 .imgbox .x{position:absolute;right:10px;top:10px;background:rgba(20,20,35,.7);color:#fff;border-radius:16px;width:34px;height:34px;font-size:15px}
 #cv,#live{position:absolute;left:0;top:0;width:1000px;height:100px;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#cv.draw{pointer-events:auto}
+#cv.draw{pointer-events:auto;touch-action:pan-y}
 #welcome{margin:0 auto;max-width:860px;padding:26px 10px 60px}
 #welcome h2{font:600 40px/1.1 "Fraunces",Georgia,serif;margin:6px 0 6px;letter-spacing:-.02em}
 #welcome .sub{color:var(--mute);margin:0 0 26px;font-size:16px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-bottom:30px}
-.card{position:relative;text-align:left;background:#fff;border-radius:20px;padding:20px 20px 18px;box-shadow:0 2px 6px rgba(30,25,10,.06),0 14px 34px rgba(30,25,10,.08);overflow:hidden;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end;transition:transform .12s}
+.card{position:relative;text-align:left;background:#fff;border-radius:20px;padding:104px 20px 18px;box-shadow:0 2px 6px rgba(30,25,10,.06),0 14px 34px rgba(30,25,10,.08);overflow:hidden;min-height:170px;display:flex;flex-direction:column;justify-content:flex-start;transition:transform .12s}
 .card:active{transform:scale(.98)}
 .card::before{content:"";position:absolute;inset:0 0 auto 0;height:86px;background:linear-gradient(135deg,var(--rc),color-mix(in srgb,var(--rc) 55%,#fff))}
 .card b{position:relative;font:600 20px/1.2 "Fraunces",Georgia,serif;margin-bottom:6px;display:block}
@@ -88,7 +88,7 @@ select.tb{padding-right:8px}
 .rrow i{width:10px;height:10px;border-radius:50%;background:var(--rc);flex:none}
 .rrow small{color:var(--mute);margin-left:auto;font-size:12px}
 .tip{color:var(--mute);font-size:14px;margin-top:24px;line-height:1.6;background:#f7f5ee;border-radius:14px;padding:14px 16px}
-#modal{position:fixed;inset:0;background:rgba(20,20,40,.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#modal{position:fixed;inset:0;background:rgba(20,20,40,.5);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
 #modal.show{display:flex}
 #mbox{background:#fff;border-radius:22px;padding:22px;width:min(540px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 #mbox h3{margin:0 0 8px;font:600 22px "Fraunces",Georgia,serif}
@@ -134,6 +134,32 @@ select.tb{padding-right:8px}
 .tb.ai{border-color:#d3d1f6;color:#4646b8;background:#f4f3ff}
 .tb.ai.mk{background:linear-gradient(135deg,#6c6cf0,#8b5cf6);color:#fff;border:0;box-shadow:0 3px 10px rgba(108,108,240,.35)}
 @media (max-width:1150px){#tutor{position:absolute;right:0;top:0;height:100%;width:min(420px,100%)}}
+
+/* floating pen toolbar */
+#main{position:relative}
+#tools{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:8;display:none;align-items:center;gap:6px;padding:8px 10px;background:#1f2233;border-radius:22px;box-shadow:0 10px 30px rgba(15,15,35,.35),0 0 0 1px rgba(255,255,255,.06) inset;max-width:calc(100% - 24px);overflow-x:auto;-webkit-overflow-scrolling:touch}
+#tools.show{display:flex}
+#tools .tt{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:52px;height:50px;border-radius:14px;color:#c9cbe0;flex:none}
+#tools .tt .ti{font-size:19px;line-height:1}
+#tools .tt small{font-size:10.5px;margin-top:3px;font-weight:500;letter-spacing:.02em}
+#tools .tt.on{background:#fff;color:#22243a}
+#tools .tsep{width:1px;height:30px;background:rgba(255,255,255,.14);margin:0 4px;flex:none}
+#tools .col{width:30px;height:30px;border:3px solid #1f2233;box-shadow:0 0 0 2px rgba(255,255,255,.18);flex:none}
+#tools .col.on{box-shadow:0 0 0 2.5px #fff;transform:scale(1.12)}
+#tools .wd{width:40px;height:40px;background:transparent;border:0;border-radius:12px;flex:none}
+#tools .wd i{background:#e6e7f2}
+#tools .wd.on{background:rgba(255,255,255,.16)}
+/* polish */
+.sh h1{font-size:23px}
+#tree .row:active{background:rgba(255,255,255,.07)}
+.tb{box-shadow:0 1px 2px rgba(30,25,10,.06);flex:none;white-space:nowrap}
+#bar .seg,#bar select{flex:none}
+.seg{background:#efece4}
+#ttl::placeholder{color:#c9c4b8}
+#txt::placeholder{color:#bdb8ab}
+#welcome h2{background:linear-gradient(90deg,#22232b,#5b5bd6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card b{font-size:21px}
+.card span{display:inline-block;margin-top:2px;background:#f4f2ec;border-radius:20px;padding:3px 10px;font-size:12.5px;width:fit-content}
 @media (max-width:900px){#side{position:absolute;z-index:20;height:100%}#scroller{padding:10px 8px}#welcome h2{font-size:32px}}
 </style>
 </head>
@@ -158,6 +184,7 @@ select.tb{padding-right:8px}
   </aside>
   <section id="main">
     <div id="bar"></div>
+    <div id="tools"></div>
     <div id="scroller">
       <div id="welcome"></div>
       <div id="wrap" style="display:none">
@@ -226,7 +253,7 @@ function writeLocal(){
   for(const[id,n]of Object.entries(S.notes)){const c={...n};delete c.inkLoaded;out.notes[id]=c}
   return idb.set(LS,out);
 }
-function setStatus(t){const s=$('#status');if(s){s.textContent=t;s.classList.toggle('saving',/Saving|retry|Importing|Opening/.test(t))}}
+function setStatus(t){lastStatus=t;const s=$('#status');if(s){s.textContent=t;s.classList.toggle('saving',/Saving|retry|Importing|Opening/.test(t))}}
 let timer=null,flushing=false;
 function touch(){setStatus('Saving…');clearTimeout(timer);timer=setTimeout(flush,900)}
 function metaOf(n){const c={...n};delete c.strokes;delete c.inkLoaded;return c}
@@ -540,22 +567,15 @@ async function importContents(){
 /* ---------- editor ---------- */
 let k=1,hist=[],ctx=null,dpr=window.devicePixelRatio||1;
 const cv=$('#cv'),live=$('#live'),page=$('#page'),scroller=$('#scroller');
+let lastStatus='';
 function buildBar(){
-  const bar=$('#bar');bar.replaceChildren();
+  const bar=$('#bar');bar.replaceChildren();buildTools();
   bar.append(h('button',{class:'tb',id:'showSide',text:'☰',onclick:()=>$('#side').classList.toggle('hidden')}));
-  if(!S.cur){bar.append(h('span',{class:'sp'}),(AI_ON?h('button',{class:'tb ai',text:'✦ Tutor',onclick:()=>toggleTutor()}):null),h('span',{id:'status',text:''}));return}
+  if(!S.cur){bar.append(h('span',{class:'sp'}),(AI_ON?h('button',{class:'tb ai',text:'✦ Tutor',onclick:()=>toggleTutor()}):null),h('span',{id:'status',text:lastStatus}));setStatus(lastStatus);return}
   const mode=(m,label)=>h('button',{class:'tb'+(T.mode===m?' on':''),text:label,onclick:()=>{T.mode=m;applyMode();buildBar()}});
   bar.append(h('div',{class:'seg'},mode('type','⌨︎ Type'),mode('draw','✎ Draw')),h('span',{class:'sep'}));
   if(T.mode==='type')bar.append(h('button',{class:'tb',text:'🎤 Dictate',onclick:e=>toggleMic(e.currentTarget,t=>{const n=S.notes[S.cur];if(!n)return;const ta=$('#txt');const v=n.text||'';const pos=(document.activeElement===ta&&ta.selectionStart!=null)?ta.selectionStart:v.length;const pre=v.slice(0,pos),post=v.slice(pos);const ins=(pre&&!/\s$/.test(pre)?' ':'')+t;n.text=pre+ins+post;ta.value=n.text;markN(n.id);layout()})}));
-  if(T.mode==='draw'){
-    const tool=(t,label)=>h('button',{class:'tb'+(T.tool===t?' on':''),text:label,onclick:()=>{T.tool=t;buildBar()}});
-    bar.append(h('div',{class:'seg'},tool('pen','Pen'),tool('hl','Highlight'),tool('eraser','Eraser')),h('span',{class:'sep'}));
-    COLORS.forEach(c=>bar.append(h('button',{class:'col'+(T.color===c?' on':''),style:'background:'+c,onclick:()=>{T.color=c;if(T.tool==='eraser')T.tool='pen';buildBar()}})));
-    bar.append(h('span',{class:'sep'}));
-    WIDTHS.forEach((w,i)=>bar.append(h('button',{class:'wd'+(T.wi===i?' on':''),onclick:()=>{T.wi=i;buildBar()}},h('i',{style:'height:'+(w+1)+'px'}))));
-    bar.append(h('button',{class:'tb',text:'↶ Undo',onclick:undo}),
-      h('button',{class:'tb'+(T.finger?' on':''),text:'Finger draws',onclick:()=>{T.finger=!T.finger;buildBar()}}));
-  }
+  buildTools();
   bar.append(h('span',{class:'sp'}));
   if(AI_ON)bar.append(h('button',{class:'tb ai',text:'✦ Tutor',onclick:()=>toggleTutor()}),h('button',{class:'tb ai mk',text:'✓ Mark answer',onclick:markAnswer}));
   const n=S.notes[S.cur];
@@ -563,6 +583,17 @@ function buildBar(){
     ...['lined','grid','blank'].map(v=>h('option',{value:v,text:v[0].toUpperCase()+v.slice(1)})));
   sel.value=n.paper||'lined';
   bar.append(sel,h('button',{class:'tb',text:'+ Photo',onclick:addPhoto}),h('button',{class:'tb',text:'+ Space',onclick:()=>{n.h=(n.h||1400)+800;markN(n.id);layout()}}),h('span',{id:'status',text:P.mode==='cloud'?'Saved to your account ✓':'Saved on this iPad ✓'}));
+}
+function buildTools(){
+  const tl=$('#tools');tl.replaceChildren();
+  const show=!!S.cur&&T.mode==='draw';tl.classList.toggle('show',show);if(!show)return;
+  const tool=(t,icon,label)=>h('button',{class:'tt'+(T.tool===t?' on':''),title:label,onclick:()=>{T.tool=t;buildTools()}},h('span',{class:'ti',text:icon}),h('small',{text:label}));
+  tl.append(tool('pen','✒︎','Pen'),tool('hl','▮','Highlight'),tool('eraser','⌫','Eraser'),h('span',{class:'tsep'}));
+  COLORS.forEach(c=>tl.append(h('button',{class:'col'+(T.color===c&&T.tool!=='eraser'?' on':''),style:'background:'+c,title:'Colour',onclick:()=>{T.color=c;if(T.tool==='eraser')T.tool='pen';buildTools()}})));
+  tl.append(h('span',{class:'tsep'}));
+  WIDTHS.forEach((w,i)=>tl.append(h('button',{class:'wd'+(T.wi===i?' on':''),title:'Thickness',onclick:()=>{T.wi=i;buildTools()}},h('i',{style:'height:'+(w+1)+'px'}))));
+  tl.append(h('span',{class:'tsep'}),h('button',{class:'tt',title:'Undo',onclick:undo},h('span',{class:'ti',text:'↶'}),h('small',{text:'Undo'})));
+  if(!penSeen)tl.append(h('button',{class:'tt'+(T.finger?' on':''),title:'Draw with finger',onclick:()=>{T.finger=!T.finger;buildTools()}},h('span',{class:'ti',text:'☝︎'}),h('small',{text:'Finger'})));
 }
 function applyMode(){cv.classList.toggle('draw',T.mode==='draw');$('#txt').style.pointerEvents=T.mode==='draw'?'none':'auto';$('#ttl').style.pointerEvents=T.mode==='draw'?'none':'auto'}
 function applyPaper(){const n=S.notes[S.cur];page.className=n?n.paper||'lined':''}
@@ -585,10 +616,11 @@ async function renderImgs(){
   const n=S.notes[S.cur];const box=$('#imgs');box.replaceChildren();
   for(const im of n.imgs||[]){
     const d=await getImg(im);if(!d)continue;
-    const el=h('div',{class:'imgbox'},h('img',{src:d}),
+    const el=h('div',{class:'imgbox',style:im.w?'aspect-ratio:'+im.w+'/'+im.h:''},h('img',{src:d,decoding:'async',alt:''}),
       h('button',{class:'x',text:'✕',onclick:async()=>{if(await askConfirm('Remove photo?','The photo is removed from this page. Your writing stays.')){n.imgs=n.imgs.filter(x=>x.id!==im.id);markN(n.id);renderImgs().then(layout)}}}));
     box.append(el);
-    el.querySelector('img').addEventListener('load',layout);
+    const ie=el.querySelector('img');
+    ie.addEventListener('load',()=>{if(!im.w&&ie.naturalWidth){im.w=ie.naturalWidth;im.h=ie.naturalHeight;el.style.aspectRatio=im.w+'/'+im.h;markN(n.id)}layout()});
   }
 }
 function addPhoto(){
@@ -677,11 +709,14 @@ function dseg(px,py,x1,y1,x2,y2){
   return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));
 }
 function pt(e){const r=cv.getBoundingClientRect();const s=r.width/1000;return[(e.clientX-r.left)/s,(e.clientY-r.top)/s+view.top]}
-let curStroke=null,prevStrokes=null,scrollInfo=null,erasing=false,erased=false,raf=0;
+let curStroke=null,prevStrokes=null,scrollInfo=null,erasing=false,erased=false,raf=0,penSeen=false,penDown=false,lastPen=0;
+const palms=new Set();
 cv.addEventListener('pointerdown',e=>{
   if(T.mode!=='draw'||!S.cur)return;
   cv.setPointerCapture(e.pointerId);
-  if(e.pointerType==='touch'&&!T.finger){scrollInfo={id:e.pointerId,y:e.clientY,top:scroller.scrollTop};return}
+  if(e.pointerType==='pen'&&!penSeen){penSeen=true;T.finger=false;buildTools()}
+  if(e.pointerType==='touch'&&(!T.finger||penSeen||penDown))return;
+  if(e.pointerType==='pen')penDown=true;
   e.preventDefault();
   const n=S.notes[S.cur];prevStrokes=n.strokes.slice();
   const[x,y]=pt(e);
@@ -691,8 +726,8 @@ cv.addEventListener('pointerdown',e=>{
   drawLive();
 });
 cv.addEventListener('pointermove',e=>{
-  if(scrollInfo&&e.pointerId===scrollInfo.id){scroller.scrollTop=scrollInfo.top-(e.clientY-scrollInfo.y);return}
   if(!curStroke&&!erasing)return;
+  if(e.pointerType==='touch'&&penSeen)return;
   e.preventDefault();
   const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
   for(const ev of (evs.length?evs:[e])){
@@ -703,7 +738,8 @@ cv.addEventListener('pointermove',e=>{
   if(curStroke&&!raf)raf=requestAnimationFrame(()=>{raf=0;drawLive()});
 });
 function endStroke(e){
-  if(scrollInfo&&e.pointerId===scrollInfo.id){scrollInfo=null;return}
+  if(e.pointerType==='pen'){penDown=false;lastPen=Date.now()}
+  if(e.pointerType==='touch'&&(penSeen||!curStroke&&!erasing))return;
   const n=S.notes[S.cur];if(!n)return;
   if(curStroke){
     curStroke.p=simplify(curStroke.p);
@@ -717,9 +753,24 @@ function endStroke(e){
 cv.addEventListener('pointerup',endStroke);
 cv.addEventListener('pointercancel',endStroke);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-const blockTouch=e=>{if(T.mode!=='draw')return;const t=e.touches&&e.touches[0];if(!t)return;if(t.touchType==='stylus'||T.finger)e.preventDefault()};
-cv.addEventListener('touchstart',blockTouch,{passive:false});
-cv.addEventListener('touchmove',blockTouch,{passive:false});
+/* Pen draws; one finger scrolls natively; palms are ignored */
+cv.addEventListener('touchstart',e=>{
+  if(T.mode!=='draw')return;
+  let stylus=false;
+  for(const t of e.changedTouches){
+    if(t.touchType==='stylus'){stylus=true;if(!penSeen){penSeen=true;T.finger=false;buildTools()}continue}
+    const big=(t.radiusX||0)>22||(t.radiusY||0)>22;
+    const nearPen=penDown||Date.now()-lastPen<1200;
+    if(big||nearPen||(T.finger&&!penSeen))palms.add(t.identifier);
+  }
+  if(stylus||[...e.changedTouches].some(t=>palms.has(t.identifier)))e.preventDefault();
+},{passive:false});
+cv.addEventListener('touchmove',e=>{
+  if(T.mode!=='draw')return;
+  for(const t of e.touches){if(t.touchType==='stylus'||palms.has(t.identifier)){e.preventDefault();return}}
+},{passive:false});
+const dropTouches=e=>{for(const t of e.changedTouches)palms.delete(t.identifier)};
+cv.addEventListener('touchend',dropTouches);cv.addEventListener('touchcancel',dropTouches);
 function eraseAt(x,y){
   const n=S.notes[S.cur],r=14;const before=n.strokes.length;
   n.strokes=n.strokes.filter(s=>{
@@ -967,6 +1018,31 @@ async function snapshot(){
   for(const st of n.strokes||[])strokePath(g,st);
   return await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
 }
+async function snapshotAll(maxN){
+  const n=S.notes[S.cur];if(!n)return[];
+  layout();
+  const pr=page.getBoundingClientRect();
+  const H=pageH||parseFloat(page.style.minHeight)||1400;
+  const rects=[...document.querySelectorAll('#imgs img')].map(im=>{const r=im.getBoundingClientRect();return{im,x:(r.left-pr.left)/k,y:(r.top-pr.top)/k,w:r.width/k,h:r.height/k}});
+  const tr=$('#txt').getBoundingClientRect(),tx=(tr.left-pr.left)/k,ty=(tr.top-pr.top)/k;
+  const lines=(n.text||'').split('\n');
+  const SL=1300,OV=80,out=[];
+  for(let y=0;y<H&&out.length<maxN;y+=SL-OV){
+    const y1=Math.min(H,y+SL);
+    const hasImg=rects.some(r=>r.y<y1&&r.y+r.h>y);
+    const hasInk=(n.strokes||[]).some(st=>{const b=bbox(st);return b[0]<y1&&b[1]>y});
+    const hasTxt=n.text&&ty<y1&&ty+lines.length*36>y;
+    if(!(hasImg||hasInk||hasTxt||y===0))continue;
+    const c=document.createElement('canvas');c.width=1100;c.height=Math.round((y1-y)*1.1);
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.setTransform(1.1,0,0,1.1,0,-y*1.1);
+    for(const r of rects)if(r.y<y1&&r.y+r.h>y)try{g.drawImage(r.im,r.x,r.y,r.w,r.h)}catch(e){}
+    if(n.text){g.fillStyle='#2a2b36';g.font='22px sans-serif';let yy=ty+26;for(const l of lines){if(yy>y-40&&yy<y1+40)g.fillText(l.slice(0,90),tx,yy);yy+=36}}
+    if(y===0){g.fillStyle='#111';g.font='bold 30px sans-serif';g.fillText((n.title||'').slice(0,60),48,64)}
+    for(const st of n.strokes||[]){const b=bbox(st);if(b[0]<y1&&b[1]>y)strokePath(g,st)}
+    out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.82)));
+  }
+  return out;
+}
 const ERR={not_granted:'You didn’t allow the tutor to use Claude. Reload the page to be asked again.',sampling_disabled:'AI isn’t available on this account.',rate_limited:'You’ve hit your Claude usage limit for now. Try again a bit later.',session_expired:'Please sign in to Claude again.',refused:'The tutor couldn’t answer that. Try rewording it.',image_rejected:'Your page image couldn’t be sent. Untick “see my screen” and try again.',prompt_too_large:'That’s too much at once. Start a new chat or ask about a smaller part.'};
 async function ask(userText,{show,mark}={}){
   if(aiBusy)return;
@@ -981,7 +1057,10 @@ async function ask(userText,{show,mark}={}){
   const opts={cache:false,onText:({text})=>{bubble.className='msg a'+(mark?' mark':'');bubble.replaceChildren(mdEl(text));const m=$('#msgs');if(m.scrollHeight-m.scrollTop-m.clientHeight<160)m.scrollTop=1e9}};
   if(mark)opts.modelTier='complex';
   if(S.cur&&($('#tpage').checked||mark)){
-    try{const lim=await smp.limits();if(lim&&lim.images){const blob=await snapshot();if(blob)opts.images=[blob]}}catch(e){}
+    try{const lim=await smp.limits();if(lim&&lim.images){
+      if(mark){const max=Math.max(1,(lim.images.maxCount||1));const blobs=await snapshotAll(max);if(blobs.length){opts.images=blobs;bubble.textContent='Reading your whole page, '+blobs.length+(blobs.length===1?' section':' sections')+'… this can take up to a minute'}}
+      else{const blob=await snapshot();if(blob)opts.images=[blob]}
+    }}catch(e){}
   }
   const ctl=new AbortController();opts.signal=ctl.signal;aiBusy=ctl;
   const sb=$('#tsend');sb.textContent='Stop';sb.classList.add('stop');
@@ -1006,10 +1085,13 @@ function sendChat(){
 function markAnswer(){
   if(!S.cur)return;
   const i=subjectInfo();
-  const prompt='Please MARK my answer like a strict but encouraging '+(i.subject||'A-level')+' examiner. Look at the attached image of my page (my handwriting) and any typed text.\n'+
-  'For each question you can see, reply in this format:\n## Question N\n- One line saying what the question asks\n**Mark: X/Y** (use the marks shown on the paper if there are any; otherwise estimate a fair total and say it is an estimate)\n- ✓ What earned marks\n- ✗ What lost marks or is missing (be specific, in mark-scheme style)\n## Full-mark answer\nA concise model answer.\n## Tip\nOne tip to pick up the missing marks next time.\n'+
-  'If my working has an error, show exactly where it went wrong. If no question or answer is visible, say so and tell me to scroll to my answer.';
-  ask(prompt,{show:'✓ Mark my answer',mark:true});
+  const prompt='Please MARK all my work on this page like a strict but fair '+(i.subject||'A-level')+' examiner.\n'+
+  'The attached images are consecutive sections of my WHOLE page, in order from top to bottom (image 1 is the top). Sections overlap slightly, so do not mark anything twice. Read every image before you start, then find every question and sub-question, for example 1, 2a, 2b, 3a(i), and mark them in the order they appear.\n'+
+  'For EACH question use exactly this format:\n## Question <number>\n**Mark: X/Y**\n- **My answer:** one line summing up what I wrote\n- **Where I went wrong:** each mistake or missing point, in mark-scheme style. Write "Nothing, full marks" if it is all correct.\n**Model answer:**\nA concise full-mark answer, with working for calculations.\n\n'+
+  'Use the marks printed on the paper if there are any; otherwise estimate a fair total and add "estimated" after it. If a question has no answer written, give 0 marks and still give the model answer.\n'+
+  'After the last question, finish with:\n## Total\n**X/Y**, then a numbered list of my corrections in question order, one line each.\n'+
+  'If my working has an error, show exactly which step went wrong. If you cannot read part of my handwriting, say which question and part.';
+  ask(prompt,{show:'✓ Mark my whole page',mark:true});
 }
 $('#tsend').onclick=sendChat;
 $('#tq').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&window.innerWidth>700){e.preventDefault();sendChat()}});
@@ -1133,7 +1215,7 @@ async function geminiCall(turns,opts={}){
   }
   throw lastErr||{code:'upstream_error'};
 }
-geminiCall.limits=async()=>({images:{maxCount:4}});
+geminiCall.limits=async()=>({images:{maxCount:40}});
 
 /* settings */
 async function openSettings(){
