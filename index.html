@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Study Notes</title>
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Study Notes">
@@ -68,7 +68,7 @@ select.tb{padding-right:8px}
 #content{padding:34px 48px 60px;position:relative}
 #ttl{width:100%;border:0;outline:0;font:600 38px/1.15 "Fraunces",Georgia,serif;background:transparent;padding:0 0 14px;color:#1d1e29;letter-spacing:-.01em}
 #txt{width:100%;border:0;outline:0;resize:none;overflow:hidden;font:22px/36px "DM Sans",-apple-system,system-ui,sans-serif;background:transparent;display:block;min-height:200px;padding:0;color:#2a2b36}
-.imgbox{position:relative;margin:14px 0;content-visibility:auto;contain-intrinsic-size:auto 1400px}
+.imgbox{position:relative;margin:14px 0;contain:layout paint}
 .imgbox img{width:100%;height:100%;object-fit:contain;display:block;border-radius:4px;border:1px solid #e7e3d8;-webkit-user-drag:none;background:#fff}
 .imgbox .x{position:absolute;right:10px;top:10px;background:rgba(20,20,35,.7);color:#fff;border-radius:16px;width:34px;height:34px;font-size:15px}
 #cv,#live{position:absolute;left:0;top:0;width:1000px;height:100px;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -160,6 +160,14 @@ select.tb{padding-right:8px}
 #welcome h2{background:linear-gradient(90deg,#22232b,#5b5bd6);-webkit-background-clip:text;background-clip:text;color:transparent}
 .card b{font-size:21px}
 .card span{display:inline-block;margin-top:2px;background:#f4f2ec;border-radius:20px;padding:3px 10px;font-size:12.5px;width:fit-content}
+
+.gmark{margin:18px 0;padding:16px 26px 18px;background:#f2faf4;border:1.5px solid #bfe3c9;border-left:6px solid #1b8a3b;border-radius:10px;font:500 27px/1.28 "Caveat","Bradley Hand","Segoe Print",cursive;color:#127a35;white-space:pre-wrap;position:relative}
+.mkh{display:flex;justify-content:space-between;align-items:center;font:700 15px "DM Sans",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#1b8a3b;margin-bottom:6px}
+.mkx{font-size:15px;color:#1b8a3b;border:1px solid #bfe3c9;border-radius:14px;width:30px;height:30px;background:#fff}
+.mkq{margin:8px 0 12px}
+.mkt{font-weight:700;font-size:31px}
+.mkm{margin-top:4px}
+.mktot{border-top:1.5px dashed #9fd2ae;padding-top:8px;margin-top:6px}
 @media (max-width:900px){#side{position:absolute;z-index:20;height:100%}#scroller{padding:10px 8px}#welcome h2{font-size:32px}}
 </style>
 </head>
@@ -167,7 +175,7 @@ select.tb{padding-right:8px}
 <div id="app">
   <aside id="side">
     <div class="sh">
-      <h1><span>Study Notes<small>A-levels</small></span> <button class="chip" id="hideSide">Hide</button></h1>
+      <h1><span>Study Notes<small>A-levels · version 4</small></span> <button class="chip" id="hideSide">Hide</button></h1>
       <div class="sbtns">
         <button class="chip" id="bFolder">+ Folder</button>
         <button class="chip" id="bNote">+ Page</button>
@@ -193,6 +201,7 @@ select.tb{padding-right:8px}
             <input id="ttl" placeholder="Page title" autocomplete="off">
             <div id="imgs"></div>
             <textarea id="txt" placeholder="Type here, or switch to Draw and write with your Pencil…" spellcheck="true"></textarea>
+            <div id="endmarks"></div>
           </div>
           <canvas id="cv"></canvas><canvas id="live"></canvas>
         </div>
@@ -204,7 +213,7 @@ select.tb{padding-right:8px}
       <button class="chip" id="tnew">New chat</button><button class="chip" id="tclose">Close</button></div>
     <div id="msgs"></div>
     <div class="tf">
-      <label><input type="checkbox" id="tpage" checked> Let the tutor see what’s on my screen, including handwriting and photos</label>
+      <label><input type="checkbox" id="tpage" checked> Let the tutor see my whole page, including handwriting and photos</label>
       <div class="tin"><textarea id="tq" rows="1" placeholder="Ask about your work… or tap 🎤 to speak"></textarea><button id="tmic" class="micb">🎤</button><button id="tsend">Send</button></div>
     </div>
   </aside>
@@ -577,12 +586,12 @@ function buildBar(){
   if(T.mode==='type')bar.append(h('button',{class:'tb',text:'🎤 Dictate',onclick:e=>toggleMic(e.currentTarget,t=>{const n=S.notes[S.cur];if(!n)return;const ta=$('#txt');const v=n.text||'';const pos=(document.activeElement===ta&&ta.selectionStart!=null)?ta.selectionStart:v.length;const pre=v.slice(0,pos),post=v.slice(pos);const ins=(pre&&!/\s$/.test(pre)?' ':'')+t;n.text=pre+ins+post;ta.value=n.text;markN(n.id);layout()})}));
   buildTools();
   bar.append(h('span',{class:'sp'}));
-  if(AI_ON)bar.append(h('button',{class:'tb ai',text:'✦ Tutor',onclick:()=>toggleTutor()}),h('button',{class:'tb ai mk',text:'✓ Mark answer',onclick:markAnswer}));
+  if(AI_ON)bar.append(h('button',{class:'tb ai',text:'✦ Tutor',onclick:()=>toggleTutor()}),h('button',{class:'tb ai mk',text:'✓ Mark answer',onclick:markAll}));
   const n=S.notes[S.cur];
   const sel=h('select',{class:'tb',onchange:e=>{n.paper=e.target.value;applyPaper();markN(n.id)}},
     ...['lined','grid','blank'].map(v=>h('option',{value:v,text:v[0].toUpperCase()+v.slice(1)})));
   sel.value=n.paper||'lined';
-  bar.append(sel,h('button',{class:'tb',text:'+ Photo',onclick:addPhoto}),h('button',{class:'tb',text:'+ Space',onclick:()=>{n.h=(n.h||1400)+800;markN(n.id);layout()}}),h('span',{id:'status',text:P.mode==='cloud'?'Saved to your account ✓':'Saved on this iPad ✓'}));
+  bar.append(sel,h('button',{class:'tb',text:'⤴ Share',onclick:sharePage}),h('button',{class:'tb',text:'+ Photo',onclick:addPhoto}),h('button',{class:'tb',text:'+ Space',onclick:()=>{n.h=(n.h||1400)+800;markN(n.id);layout()}}),h('span',{id:'status',text:P.mode==='cloud'?'Saved to your account ✓':'Saved on this iPad ✓'}));
 }
 function buildTools(){
   const tl=$('#tools');tl.replaceChildren();
@@ -612,13 +621,31 @@ async function openNote(id){
 function closeNote(){
   S.cur=null;$('#welcome').style.display='block';$('#wrap').style.display='none';buildBar();renderWelcome();
 }
+function markCard(m){
+  const el=h('div',{class:'gmark','data-mid':m.id},
+    h('div',{class:'mkh'},h('span',{text:'✓ Marking'}),h('button',{class:'mkx',text:'✕',title:'Remove this marking',onclick:async()=>{if(await askConfirm('Remove this marking?','The green marking is removed. Your own writing stays where it is.'))removeMark(m.id)}})));
+  for(const it of m.items||[]){
+    const q=h('div',{class:'mkq'});
+    q.append(h('div',{class:'mkt',text:'Q'+String(it.q||'').replace(/^Q(uestion)?\s*/i,'')+'   '+(it.mark||'')}));
+    if(it.wrong)q.append(h('div',{text:'✗ '+it.wrong}));
+    if(it.model)q.append(h('div',{class:'mkm',text:'Model answer: '+it.model}));
+    el.append(q);
+  }
+  if(m.total)el.append(h('div',{class:'mkt mktot',text:'Total: '+m.total}));
+  return el;
+}
 async function renderImgs(){
   const n=S.notes[S.cur];const box=$('#imgs');box.replaceChildren();
+  const em=$('#endmarks');em.replaceChildren();
+  for(const m of n.marks||[])if(m.after==='end')em.append(markCard(m));
   for(const im of n.imgs||[]){
     const d=await getImg(im);if(!d)continue;
     const el=h('div',{class:'imgbox',style:im.w?'aspect-ratio:'+im.w+'/'+im.h:''},h('img',{src:d,decoding:'async',alt:''}),
       h('button',{class:'x',text:'✕',onclick:async()=>{if(await askConfirm('Remove photo?','The photo is removed from this page. Your writing stays.')){n.imgs=n.imgs.filter(x=>x.id!==im.id);markN(n.id);renderImgs().then(layout)}}}));
     box.append(el);
+    const idx=(n.imgs||[]).indexOf(im);
+    for(const m of n.marks||[])if(m.after===idx)box.append(markCard(m));
+    el.dataset.anchor=im.id;
     const ie=el.querySelector('img');
     ie.addEventListener('load',()=>{if(!im.w&&ie.naturalWidth){im.w=ie.naturalWidth;im.h=ie.naturalHeight;el.style.aspectRatio=im.w+'/'+im.h;markN(n.id)}layout()});
   }
@@ -649,6 +676,8 @@ function layout(){
   k=Math.min(1,avail/1000);
   page.style.transform='scale('+k+')';
   const t=$('#txt');t.style.height='auto';t.style.height=Math.max(200,t.scrollHeight)+'px';
+  const em=$('#endmarks');
+  if(em.childElementCount){em.style.marginTop='0px';const natural=em.offsetTop;const want=Math.max(0,...(n.marks||[]).filter(m=>m.after==='end').map(m=>m.y||0));em.style.marginTop=Math.max(24,want-natural)+'px'}else em.style.marginTop='0px';
   const need=$('#content').offsetHeight+40;
   const H=Math.max(n.h||1400,need);
   page.style.minHeight=H+'px';
@@ -1018,30 +1047,177 @@ async function snapshot(){
   for(const st of n.strokes||[])strokePath(g,st);
   return await new Promise(r=>c.toBlob(r,'image/jpeg',.85));
 }
-async function snapshotAll(maxN){
+function pageGeometry(){
+  const pr=page.getBoundingClientRect();
+  const P=el=>{const r=el.getBoundingClientRect();return{x:(r.left-pr.left)/k,y:(r.top-pr.top)/k,w:r.width/k,h:r.height/k}};
+  return{P,imgs:[...document.querySelectorAll('#imgs .imgbox')].map(b=>({box:b,im:b.querySelector('img'),...P(b.querySelector('img'))})),cards:[...document.querySelectorAll('#page .gmark')].map(c=>({el:c,...P(c)})),txt:P($('#txt'))};
+}
+function wrapLines(g,text,w){const out=[];for(const para of String(text).split('\n')){let line='';for(const word of para.split(' ')){const t=line?line+' '+word:word;if(g.measureText(t).width>w&&line){out.push(line);line=word}else line=t}out.push(line)}return out}
+async function renderSlices(o){
   const n=S.notes[S.cur];if(!n)return[];
   layout();
-  const pr=page.getBoundingClientRect();
-  const H=pageH||parseFloat(page.style.minHeight)||1400;
-  const rects=[...document.querySelectorAll('#imgs img')].map(im=>{const r=im.getBoundingClientRect();return{im,x:(r.left-pr.left)/k,y:(r.top-pr.top)/k,w:r.width/k,h:r.height/k}});
-  const tr=$('#txt').getBoundingClientRect(),tx=(tr.left-pr.left)/k,ty=(tr.top-pr.top)/k;
-  const lines=(n.text||'').split('\n');
-  const SL=1300,OV=80,out=[];
-  for(let y=0;y<H&&out.length<maxN;y+=SL-OV){
-    const y1=Math.min(H,y+SL);
-    const hasImg=rects.some(r=>r.y<y1&&r.y+r.h>y);
-    const hasInk=(n.strokes||[]).some(st=>{const b=bbox(st);return b[0]<y1&&b[1]>y});
-    const hasTxt=n.text&&ty<y1&&ty+lines.length*36>y;
-    if(!(hasImg||hasInk||hasTxt||y===0))continue;
-    const c=document.createElement('canvas');c.width=1100;c.height=Math.round((y1-y)*1.1);
-    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.setTransform(1.1,0,0,1.1,0,-y*1.1);
-    for(const r of rects)if(r.y<y1&&r.y+r.h>y)try{g.drawImage(r.im,r.x,r.y,r.w,r.h)}catch(e){}
-    if(n.text){g.fillStyle='#2a2b36';g.font='22px sans-serif';let yy=ty+26;for(const l of lines){if(yy>y-40&&yy<y1+40)g.fillText(l.slice(0,90),tx,yy);yy+=36}}
-    if(y===0){g.fillStyle='#111';g.font='bold 30px sans-serif';g.fillText((n.title||'').slice(0,60),48,64)}
+  try{await document.fonts.load('27px Caveat')}catch(e){}
+  const G=pageGeometry(),H=pageH||1400,lines=(n.text||'').split('\n'),out=[];
+  let last=0;for(const st of n.strokes||[])last=Math.max(last,bbox(st)[1]);
+  for(const r of G.imgs)last=Math.max(last,r.y+r.h);for(const c of G.cards)last=Math.max(last,c.y+c.h);
+  if(n.text)last=Math.max(last,G.txt.y+lines.length*36);
+  const end=Math.min(H,Math.max(400,last+40));
+  for(let y=0;y<end&&out.length<o.max;y+=o.SL-o.OV){
+    const y1=Math.min(end,y+o.SL);
+    if(o.skipBlank&&y>0){
+      const busy=G.imgs.some(r=>r.y<y1&&r.y+r.h>y)||G.cards.some(r=>r.y<y1&&r.y+r.h>y)||(n.strokes||[]).some(st=>{const b=bbox(st);return b[0]<y1&&b[1]>y})||(n.text&&G.txt.y<y1&&G.txt.y+lines.length*36>y);
+      if(!busy)continue;
+    }
+    const sc=o.scale,c=document.createElement('canvas');c.width=Math.round(1000*sc);c.height=Math.round((y1-y)*sc);
+    const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.setTransform(sc,0,0,sc,0,-y*sc);
+    for(const r of G.imgs)if(r.y<y1&&r.y+r.h>y){try{g.drawImage(r.im,r.x,r.y,r.w,r.h)}catch(e){}}
+    if(y===0){g.fillStyle='#111';g.font='bold 34px sans-serif';g.fillText((n.title||'').slice(0,50),48,70)}
+    if(n.text){g.fillStyle='#2a2b36';g.font='22px sans-serif';let yy=G.txt.y+26;for(const l of lines){if(yy>y-40&&yy<y1+40)g.fillText(l.slice(0,90),G.txt.x,yy);yy+=36}}
+    for(const cd of G.cards)if(cd.y<y1&&cd.y+cd.h>y){
+      g.fillStyle='#f2faf4';g.fillRect(cd.x,cd.y,cd.w,cd.h);g.fillStyle='#1b8a3b';g.fillRect(cd.x,cd.y,6,cd.h);
+      g.font='500 27px Caveat, cursive';g.fillStyle='#127a35';let yy=cd.y+34;
+      for(const l of wrapLines(g,cd.el.innerText.replace('✕',''),cd.w-52)){g.fillText(l,cd.x+26,yy);yy+=34}
+    }
     for(const st of n.strokes||[]){const b=bbox(st);if(b[0]<y1&&b[1]>y)strokePath(g,st)}
-    out.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.82)));
+    const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',o.q));
+    if(blob)out.push({blob,y0:y,y1,w:c.width,h:c.height});
   }
   return out;
+}
+async function snapshotAll(maxN){return(await renderSlices({max:maxN,SL:1300,OV:80,scale:1.1,q:.82,skipBlank:true})).map(x=>x.blob)}
+
+/* ---------- green-pen marking on the page ---------- */
+function anchors(){const pt=page.getBoundingClientRect().top,a={};for(const b of document.querySelectorAll('#imgs .imgbox'))a[b.dataset.anchor]=(b.getBoundingClientRect().top-pt)/k;a._txt=($('#txt').getBoundingClientRect().top-pt)/k;return a}
+async function relayout(mutate){
+  const n=S.notes[S.cur];if(!n)return;
+  const before=anchors();
+  mutate(n);
+  await renderImgs();
+  await Promise.all([...document.querySelectorAll('#imgs img')].map(im=>im.decode?im.decode().catch(()=>{}):null));
+  layout();
+  const after=anchors();
+  const pts=Object.keys(before).filter(key=>key in after).map(key=>({old:before[key],d:after[key]-before[key]})).sort((a,b)=>a.old-b.old);
+  const shift=y=>{let d=0;for(const p of pts){if(p.old<=y+1)d=p.d;else break}return d};
+  // anchors' old positions must be relative to the page at the time they were measured
+  let moved=false;
+  n.strokes=(n.strokes||[]).map(st=>{const d=shift(bbox(st)[0]);if(Math.abs(d)<.5)return st;moved=true;const p=st.p.slice();for(let i=1;i<p.length;i+=2)p[i]=Math.round((p[i]+d)*10)/10;return{...st,p}});
+  if(moved){hist=[]}
+  layout();markN(n.id,true);
+}
+async function removeMark(id){await relayout(n=>{n.marks=(n.marks||[]).filter(m=>m.id!==id)})}
+async function placeMarks(items,slices,total){
+  const n=S.notes[S.cur];if(!n)return;
+  if((n.marks||[]).length)await relayout(n=>{n.marks=[]});
+  const G=pageGeometry();
+  const groups=new Map();
+  items.forEach((it,ix)=>{
+    const sl=slices[Math.min(slices.length,Math.max(1,parseInt(it.section)||1))-1]||slices[0];
+    let f=parseFloat(it.end);if(!(f>=0&&f<=1))f=1;
+    const y=sl?sl.y0+f*(sl.y1-sl.y0):0;
+    let after='end',cand=-1;
+    for(let i=0;i<G.imgs.length;i++)if(G.imgs[i].y<=y)cand=i;
+    if(cand>=0){const r=G.imgs[cand];if(y<=r.y+r.h+40||cand<G.imgs.length-1)after=cand}
+    const key=String(after);if(!groups.has(key))groups.set(key,{id:uid(),after,items:[]});
+    groups.get(key).items.push(it);
+  });
+  const list=[...groups.values()];
+  if(total&&list.length)list[list.length-1].total=total;
+  let inkBottom=0;for(const st of n.strokes||[])inkBottom=Math.max(inkBottom,bbox(st)[1]);
+  await relayout(n=>{n.marks=list});
+  let ib=0;for(const st of n.strokes||[])ib=Math.max(ib,bbox(st)[1]);
+  const endm=list.find(m=>m.after==='end');
+  if(endm){endm.y=ib+50;layout();markN(n.id)}
+  const first=document.querySelector('#page .gmark');
+  if(first)scroller.scrollTo({top:Math.max(0,scroller.scrollTop+first.getBoundingClientRect().top-scroller.getBoundingClientRect().top-120),behavior:'smooth'});
+}
+function parseJSONLoose(t){
+  t=String(t||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');
+  try{return JSON.parse(t)}catch(e){}
+  const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>=0&&b>a)try{return JSON.parse(t.slice(a,b+1))}catch(e){}
+  return null;
+}
+async function markAll(){
+  if(!S.cur||aiBusy)return;
+  if(typeof gkey==='function'&&!gkey()){openSettings();return}
+  toggleTutor(true);
+  const smp=await getSample();
+  if(!smp){$('#msgs').append(h('div',{class:'msg a err',text:'Marking only works when this app is opened from your Claude account.'}));return}
+  const n=S.notes[S.cur];
+  if((n.marks||[]).length)await relayout(n=>{n.marks=[]});
+  const key=chatKey();chats[key]=chats[key]||[];const turns=chats[key];
+  turns.push({role:'user',content:'✓ Mark my whole page',show:'✓ Mark my whole page'});renderChat();
+  const bubble=h('div',{class:'msg a think',text:'Scanning your whole page…'});$('#msgs').append(bubble);$('#msgs').scrollTop=1e9;
+  let slices=[];
+  try{const lim=await smp.limits();slices=await renderSlices({max:Math.max(1,(lim&&lim.images&&lim.images.maxCount)||1),SL:1300,OV:80,scale:1.1,q:.82,skipBlank:true})}catch(e){}
+  if(!slices.length){bubble.className='msg a err';bubble.textContent='I couldn’t take pictures of your page, so I can’t mark it. Close and reopen the app, then try again.';return}
+  bubble.textContent='Reading all '+slices.length+(slices.length===1?' section':' sections')+' of your page… this can take up to a minute';
+  const i=subjectInfo();
+  const prompt='You are a strict but fair '+(i.subject||'A-level')+' examiner. Mark ALL of my work on this page.\n'+
+  'There are '+slices.length+' images. They are consecutive sections of my WHOLE page from top to bottom: image 1 is section 1 (the top), image 2 is section 2, and so on. Sections overlap slightly, so never mark anything twice. An answer can carry on from one section into the next: read it as one answer.\n'+
+  'Read every image first. Then find every question and sub-question, e.g. 1, 2a, 2b, 3a(i), and mark them in the order they appear on the paper. If a question has no answer written, give 0 and still give the model answer. Use the marks printed on the paper; if there are none, estimate a fair total and write "(est.)" after it.\n'+
+  'Reply with ONLY this JSON, no other text:\n'+
+  '{"questions":[{"q":"2a","mark":"2/3","answer":"one line summing up what I wrote","wrong":"exactly where I went wrong, in mark-scheme style, or Nothing, full marks","model":"concise full-mark model answer, with working for calculations","section":3,"end":0.6}],"total":"X/Y","corrections":["one line per question, in order"]}\n'+
+  '"section" is the image number where my answer to that question ENDS, and "end" is how far down that image it ends, from 0 (top) to 1 (bottom). Write maths in plain text such as x^2 and sqrt(x). If you cannot read part of my handwriting, say so in "wrong".';
+  const ctl=new AbortController();aiBusy=ctl;const sb=$('#tsend');sb.textContent='Stop';sb.classList.add('stop');
+  try{
+    const r=await smp([{role:'user',content:prompt}],{cache:false,json:true,modelTier:'complex',signal:ctl.signal,images:slices.map(x=>x.blob)});
+    const j=parseJSONLoose(r.text);
+    if(!j||!Array.isArray(j.questions)||!j.questions.length){turns.push({role:'assistant',content:r.text,mark:true});renderChat();$('#msgs').append(h('div',{class:'msg a err',text:'I couldn’t find any questions to mark on this page.'}));return}
+    let md='';
+    for(const q of j.questions)md+='## Question '+String(q.q||'').replace(/^Q(uestion)?\s*/i,'')+'\n**Mark: '+(q.mark||'?')+'**\n- **My answer:** '+(q.answer||'')+'\n- **Where I went wrong:** '+(q.wrong||'')+'\n**Model answer:**\n'+(q.model||'')+'\n\n';
+    md+='## Total\n**'+(j.total||'')+'**\n'+(j.corrections||[]).map((c,ix)=>(ix+1)+'. '+c).join('\n');
+    turns.push({role:'assistant',content:md,mark:true});renderChat();
+    await placeMarks(j.questions,slices,j.total);
+    $('#msgs').append(h('div',{class:'msg a',text:'I’ve written the marking on your page in green, after each page where an answer ends.'}));$('#msgs').scrollTop=1e9;
+  }catch(e){
+    renderChat();
+    if(!e||e.code!=='cancelled')$('#msgs').append(h('div',{class:'msg a err',text:(ERR[e&&e.code]||'Something went wrong. Check your connection and try again.')+(e&&e.detail?' Google said: '+e.detail:'')}));
+    $('#msgs').scrollTop=1e9;
+  }finally{aiBusy=null;sb.textContent='Send';sb.classList.remove('stop')}
+}
+
+/* ---------- share the page as a PDF ---------- */
+function makePdf(pages){
+  const enc=new TextEncoder(),chunks=[],offs=[];let len=0;
+  const push=x=>{const b=typeof x==='string'?enc.encode(x):x;chunks.push(b);len+=b.length};
+  push('%PDF-1.4\n');push(new Uint8Array([37,226,227,207,211,10]));
+  const obj=(num,str)=>{offs[num]=len;push(num+' 0 obj\n'+str+'\nendobj\n')};
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,'<< /Type /Pages /Kids ['+pages.map((_,i)=>(3+3*i)+' 0 R').join(' ')+'] /Count '+pages.length+' >>');
+  pages.forEach((p,i)=>{
+    const pw=595.28,ph=+(pw*p.h/p.w).toFixed(2),pn=3+3*i,cn=pn+1,inum=pn+2;
+    obj(pn,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im'+i+' '+inum+' 0 R >> >> /Contents '+cn+' 0 R >>');
+    const cs='q '+pw+' 0 0 '+ph+' 0 0 cm /Im'+i+' Do Q';
+    obj(cn,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');
+    offs[inum]=len;
+    push(inum+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+p.w+' /Height '+p.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+p.data.length+' >>\nstream\n');
+    push(p.data);push('\nendstream\nendobj\n');
+  });
+  const total=3+3*pages.length,xref=len;
+  let x='xref\n0 '+total+'\n0000000000 65535 f \n';for(let i=1;i<total;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  push(x+'trailer\n<< /Size '+total+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+  return new Blob(chunks,{type:'application/pdf'});
+}
+async function sharePage(){
+  const n=S.notes[S.cur];if(!n)return;
+  setStatus('Making PDF…');
+  let file;
+  try{
+    const sl=await renderSlices({max:200,SL:1414,OV:0,scale:1.4,q:.85,skipBlank:false});
+    const pages=[];for(const x of sl)pages.push({data:new Uint8Array(await x.blob.arrayBuffer()),w:x.w,h:x.h});
+    const name=((n.title||'Study notes').replace(/[\\/:*?"<>|]+/g,' ').trim()||'Study notes')+'.pdf';
+    file=new File([makePdf(pages)],name,{type:'application/pdf'});
+  }catch(e){setStatus('Saved');notice('Couldn’t make the PDF','Try again. If the page is very long, split it into two pages.');return}
+  setStatus(P.mode==='cloud'?'Saved to your account ✓':'Saved on this iPad ✓');
+  const canShare=navigator.canShare&&navigator.canShare({files:[file]});
+  await modal((box,close)=>{
+    const url=URL.createObjectURL(file);
+    box.append(h('h3',{text:'Your PDF is ready'}),h('p',{text:file.name+' · '+Math.max(1,Math.round(file.size/1024))+' KB. Share it straight to Claude, Messages, Mail or anywhere else, or save it.'}),
+      h('div',{id:'mbtn'},
+        h('button',{class:'chip',text:'Close',onclick:()=>{URL.revokeObjectURL(url);close()}}),
+        h('a',{class:'chip',href:url,download:file.name,text:'Download',style:'text-decoration:none;display:inline-flex;align-items:center'}),
+        ...(canShare?[h('button',{class:'chip pri',text:'Share',onclick:async()=>{try{await navigator.share({files:[file],title:file.name})}catch(e){}}})]:[])));
+  });
 }
 const ERR={not_granted:'You didn’t allow the tutor to use Claude. Reload the page to be asked again.',sampling_disabled:'AI isn’t available on this account.',rate_limited:'You’ve hit your Claude usage limit for now. Try again a bit later.',session_expired:'Please sign in to Claude again.',refused:'The tutor couldn’t answer that. Try rewording it.',image_rejected:'Your page image couldn’t be sent. Untick “see my screen” and try again.',prompt_too_large:'That’s too much at once. Start a new chat or ask about a smaller part.'};
 async function ask(userText,{show,mark}={}){
@@ -1059,7 +1235,7 @@ async function ask(userText,{show,mark}={}){
   if(S.cur&&($('#tpage').checked||mark)){
     try{const lim=await smp.limits();if(lim&&lim.images){
       if(mark){const max=Math.max(1,(lim.images.maxCount||1));const blobs=await snapshotAll(max);if(blobs.length){opts.images=blobs;bubble.textContent='Reading your whole page, '+blobs.length+(blobs.length===1?' section':' sections')+'… this can take up to a minute'}}
-      else{const blob=await snapshot();if(blob)opts.images=[blob]}
+      else{const blobs=await snapshotAll(Math.min(20,(lim.images.maxCount||1)));if(blobs.length)opts.images=blobs}
     }}catch(e){}
   }
   const ctl=new AbortController();opts.signal=ctl.signal;aiBusy=ctl;
@@ -1122,7 +1298,7 @@ function errDetail(body){try{const j=JSON.parse(body);return(j.error&&j.error.me
 const GMODE='gemini_mode';
 function parseOut(j){const c=(j.candidates||[])[0];let t='';if(c)for(const p of (c.content&&c.content.parts)||[])if(p.text&&!p.thought)t+=p.text;return{c,t}}
 async function streamOnce(model,key,contents,opts){
-  const body=JSON.stringify({contents,generationConfig:{maxOutputTokens:8192}});
+  const body=JSON.stringify({contents,generationConfig:Object.assign({maxOutputTokens:opts.json?32768:16384},opts.json?{responseMimeType:'application/json'}:{})});
   let saved='';try{saved=localStorage.getItem(GMODE)||''}catch(e){}
   const modes=[...new Set([saved,'stream','json','plain'].filter(Boolean))];
   let netErr=null;
